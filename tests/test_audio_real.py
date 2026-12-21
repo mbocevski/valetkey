@@ -106,6 +106,58 @@ def record(socket: Path, device: str = "@DEFAULT_SOURCE@", seconds: float = 2.0)
     return data
 
 
+SECOND = 48000 * 2 * 2
+"""Bytes in one second of what :func:`record` and :func:`hear` ask for."""
+
+
+def hear(
+    socket: Path, device: str = "@DEFAULT_SOURCE@", limit: float = 30.0
+) -> tuple[float, float]:
+    """Wait for sound from ``device``, and return the level and pitch of the second after it starts.
+
+    On a busy machine a new stream can take seconds to carry its first samples, so a recording
+    of fixed length can be silent, or partly silent, which also lowers the pitch it gives. Only
+    sound that never comes in ``limit`` seconds is silence: then the level is 0.
+    """
+    process = subprocess.Popen(  # noqa: S603  # an argument list, no shell
+        [  # noqa: S607  # from PATH
+            "parec",
+            f"--server=unix:{socket}",
+            f"--device={device}",
+            "--format=s16le",
+            "--rate=48000",
+            "--channels=2",
+            "--latency-msec=20",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    assert process.stdout is not None
+    data = b""
+    sounding = False
+    block = SECOND // 50  # 20 ms
+    deadline = time.monotonic() + limit
+    try:
+        while (left := deadline - time.monotonic()) > 0:
+            if not select.select([process.stdout], [], [], left)[0]:
+                continue
+            chunk = os.read(process.stdout.fileno(), 65536)
+            if not chunk:  # the device is not there
+                break
+            data += chunk
+            while not sounding and len(data) >= block:
+                sounding = tone(data[:block])[0] > 0.01
+                if not sounding:
+                    data = data[block:]  # the silence before the first sound
+            if sounding and len(data) >= SECOND:
+                return tone(data[:SECOND])
+    finally:
+        process.terminate()
+        process.wait()
+        process.stdout.close()
+    return 0.0, 0.0
+
+
 def pactl(socket: Path, *words: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603  # an argument list, no shell
         ["pactl", f"--server=unix:{socket}", *words],  # noqa: S607  # from PATH
@@ -154,12 +206,12 @@ def test_the_graph_carries_the_microphone_and_a_silent_output_and_nothing_else(
     assert names(private, "sink-inputs") == []
     assert pactl(private, "info").stdout.count("Default Source: vk_mic") == 1
     # The person's microphone reaches it, as the tone the test microphone plays.
-    level, pitch = tone(record(private))
+    level, pitch = hear(private)
     assert level > 0.05
     assert abs(pitch - throwaway_audio.TONE_HERTZ) < 40
     # What the desktop plays is not in the graph, whatever name a client tries: a device the
     # graph does not have gives nothing, or the default one, which is the microphone.
-    heard = tone(record(server.socket, f"{throwaway_audio.DESKTOP}.monitor", 1.0))
+    heard = hear(server.socket, f"{throwaway_audio.DESKTOP}.monitor")
     assert abs(heard[1] - throwaway_audio.DESKTOP_HERTZ) < 60  # the stand-in does play it
     for device in (f"{throwaway_audio.DESKTOP}.monitor", throwaway_audio.MICROPHONE):
         _level, pitch = tone(record(private, device, 1.0))
@@ -190,7 +242,7 @@ def test_a_client_of_the_graph_cannot_load_a_module_or_change_a_default(
     for line in other_clients:
         pactl(private, "kill-client", line.split("\t")[0])
     assert "Default Source: vk_mic" in pactl(private, "info").stdout
-    assert tone(record(private))[0] > 0.05
+    assert hear(private)[0] > 0.05
 
 
 @pytest.mark.integration
@@ -207,7 +259,7 @@ def test_a_microphone_muted_on_the_persons_server_is_unmuted_for_the_next_graph(
     second = audio.AudioGraph.start(directory, server.socket, "second")
     try:
         assert "Mute: yes" not in server.pactl("list", "source-outputs")
-        assert tone(record(second.socket))[0] > 0.05
+        assert hear(second.socket)[0] > 0.05
     finally:
         second.close()
 
@@ -284,7 +336,7 @@ def test_a_volume_and_mute_a_client_left_on_the_microphone_do_not_reach_the_next
         stream = server.pactl("list", "source-outputs")
         assert "Mute: no" in stream
         assert "100%" in stream.split("Volume:")[1].splitlines()[0]
-        assert tone(record(second.socket))[0] > 0.05
+        assert hear(second.socket)[0] > 0.05
     finally:
         second.close()
 
@@ -415,14 +467,20 @@ async function listen() {
     const analyser = context.createAnalyser();
     context.createMediaStreamSource(stream).connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
+    // The first samples can take seconds on a busy machine: wait for sound, then measure the
+    // second after it starts. Only no sound in 25 seconds is silence.
     let loudest = 0;
+    let heard = null;
     const started = performance.now();
     const timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
       for (const value of samples) sum += value * value;
-      loudest = Math.max(loudest, Math.sqrt(sum / samples.length));
-      if (performance.now() - started > 3000) {
+      const level = Math.sqrt(sum / samples.length);
+      if (heard === null && level > 0.01) heard = performance.now();
+      loudest = Math.max(loudest, level);
+      const now = performance.now();
+      if ((heard !== null && now - heard > 1000) || now - started > 25000) {
         clearInterval(timer);
         document.title = 'level:' + loudest.toFixed(3);
       }
@@ -491,7 +549,7 @@ def test_a_session_with_the_microphone_records_and_one_without_cannot(
             assert capture is not None
             assert capture["directory"] == str(paths.audio_dir)
             wait_until(lambda: (session.capture_stream() or {}).get("node") is not None)
-            level = float(title_after(session, "level:").removeprefix("level:"))
+            level = float(title_after(session, "level:", 40).removeprefix("level:"))
             assert level > 0.05
             # The jail is there while the session runs, and gone with it.
             assert under(paths.audio_dir)
@@ -632,7 +690,7 @@ def test_a_named_source_is_what_the_session_hears_instead_of_the_default(
 ) -> None:
     default = audio.AudioGraph.start(server.base / "g", server.socket, "plain")
     try:
-        assert abs(tone(record(default.socket))[1] - throwaway_audio.TONE_HERTZ) < 40
+        assert abs(hear(default.socket)[1] - throwaway_audio.TONE_HERTZ) < 40
         assert default.capture_stream()["source"] is None
     finally:
         default.close()
@@ -640,7 +698,7 @@ def test_a_named_source_is_what_the_session_hears_instead_of_the_default(
         server.base / "g", server.socket, "named", source=f"{throwaway_audio.DESKTOP}.monitor"
     )
     try:
-        level, pitch = tone(record(named.socket))
+        level, pitch = hear(named.socket)
         assert level > 0.05
         assert (
             abs(pitch - throwaway_audio.DESKTOP_HERTZ) < 60
