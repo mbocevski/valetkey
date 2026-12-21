@@ -26,6 +26,26 @@ It also installs the systemd user units to `/usr/lib/systemd/user`, so you only 
 socket. `agent-browser` is not in the official repositories. The CachyOS repositories have it, and
 the AUR package `agent-browser-bin` provides it.
 
+## Upgrade with paru
+
+valetkey is not in the AUR, so paru lists it among the packages it cannot find and never offers an
+upgrade. paru can instead read the PKGBUILD from your checkout, as a PKGBUILD repository. Add a
+section to `/etc/paru.conf`, or to `~/.config/paru/paru.conf`. A user file replaces the system one,
+so start it with `Include = /etc/paru.conf` to keep the system settings:
+
+```ini
+Include = /etc/paru.conf
+
+[valetkey]
+Path = /path/to/valetkey/packaging/arch
+GenerateSrcinfo
+```
+
+`Path` is the `packaging/arch` directory of your checkout. `GenerateSrcinfo` makes paru write the
+`.SRCINFO` that the repository does not ship; Git ignores it. Run `paru -Sya` once to read the new
+repository. After that, `git pull` and `paru -Syu` build and install the new commit with your other
+upgrades, since each commit is a new version.
+
 ## Install from a checkout
 
 ```sh

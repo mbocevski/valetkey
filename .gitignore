@@ -11,6 +11,8 @@ dist/
 packaging/arch/src/
 packaging/arch/pkg/
 packaging/arch/*.pkg.tar.*
+# What paru writes when the checkout is a PKGBUILD repository
+packaging/arch/.SRCINFO
 
 # The pinned noVNC release, fetched by tools/fetch_novnc.py
 src/valetkey/novnc/
