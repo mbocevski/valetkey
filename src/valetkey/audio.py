@@ -246,6 +246,11 @@ def jail_argv(
         # What the graph's one pulse client, the tunnel, says about itself to the person's server.
         "PULSE_PROP_OVERRIDE_application.name": "valetkey-microphone",
         f"PULSE_PROP_OVERRIDE_{_TAG}": tag,
+        # WirePlumber on the person's server neither restores nor saves this stream's volume and
+        # mute. It restores them after the stream appears, so a stored mute could land after
+        # `reset_stream` and silence the microphone, and it saves them under a key that other
+        # programs share.
+        "PULSE_PROP_OVERRIDE_state.restore-props": "false",
     }
     argv += ["--clearenv"]
     for name, value in environment.items():

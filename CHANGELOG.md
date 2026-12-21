@@ -84,6 +84,7 @@ Changes that affect users of valetkey. The format follows
 
 ### Fixed
 
+- A site's microphone no longer starts silent, or turned down, because WirePlumber restored a mute or volume left from an earlier session; it no longer saves them either, under a name other programs share.
 - The Arch package builds again with `uv_build` 0.14, which the system now installs; before, `makepkg` stopped with unmet build dependencies.
 - `browser_console` says that the request for a worker's script shows with no response even when the worker started, so an agent does not take it for the reason a page stalls.
 - A browser whose first open answers with nothing now fails with the driver's log, not a JSON error.

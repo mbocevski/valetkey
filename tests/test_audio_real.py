@@ -212,6 +212,58 @@ def test_a_microphone_muted_on_the_persons_server_is_unmuted_for_the_next_graph(
         second.close()
 
 
+def source_output(server: throwaway_audio.ThrowawayAudio, text: str) -> str | None:
+    """The number of the stream on ``server`` whose properties hold ``text``, if there is one."""
+    for block in server.pactl("list", "source-outputs").split("Source Output #")[1:]:
+        if text in block:
+            return block.split("\n", 1)[0].strip()
+    return None
+
+
+@pytest.mark.integration
+@needs_audio
+def test_the_persons_server_never_saves_a_mute_of_the_graphs_stream(
+    server: throwaway_audio.ThrowawayAudio,
+) -> None:
+    # WirePlumber restores a saved mute after a new stream appears, which can be after the graph
+    # has reset it, so the only safe mute is one it never saves.
+    graph = audio.AudioGraph.start(server.base / "g", server.socket, "unsaved")
+    barrier = subprocess.Popen(  # noqa: S603  # an argument list, no shell
+        [  # noqa: S607  # from PATH
+            "parec",
+            f"--server=unix:{server.socket}",
+            "--client-name=vk-barrier",
+            f"--device={throwaway_audio.MICROPHONE}",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        mine = source_output(server, 'valetkey.session = "unsaved"')
+        assert mine is not None
+        server.pactl("set-source-output-mute", mine, "1")
+        # WirePlumber handles events in order, so once it has saved the mute of a stream muted
+        # later, it would have saved this one's too.
+        wait_until(lambda: source_output(server, "vk-barrier") is not None)
+        server.pactl("set-source-output-mute", str(source_output(server, "vk-barrier")), "1")
+        saved = server.base / "state" / "wireplumber" / "stream-properties"
+        wait_until(
+            lambda: (
+                saved.exists()
+                and any(
+                    "vk-barrier" in line and '"mute":true' in line
+                    for line in saved.read_text().splitlines()
+                )
+            )
+        )
+        muted = [line for line in saved.read_text().splitlines() if '"mute":true' in line]
+        assert all("vk-barrier" in line for line in muted), muted
+    finally:
+        barrier.terminate()
+        barrier.wait()
+        graph.close()
+
+
 @pytest.mark.integration
 @needs_audio
 def test_a_volume_and_mute_a_client_left_on_the_microphone_do_not_reach_the_next_graph(
