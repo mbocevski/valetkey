@@ -243,9 +243,9 @@ def _add_part_of_tree(result: dict[str, Any], tree: str, start_line: int) -> Non
 def _count_matches(session: BrowserSession, selector: str) -> int | None:
     """Count the elements ``selector`` matches, or ``None`` when that cannot be told.
 
-    A snapshot of a selector shows the first element it matches, so the agent is told when there
-    are more. The count is no reason to refuse the snapshot: a selector that is not valid fails
-    in the snapshot itself, with its own message.
+    A snapshot of a selector shows every element it matches, one after another, so the agent is
+    told how many parts the tree holds. The count is no reason to refuse the snapshot: a selector
+    that is not valid fails in the snapshot itself, with its own message.
     """
     try:
         return session.match_count(selector)
@@ -585,7 +585,7 @@ class Sessions:
         if selector is not None:
             result["scope"] = selector
             if matches is not None and matches > 1:
-                result["matches"] = matches  # a snapshot shows only the first of them
+                result["matches"] = matches  # the tree shows each of them in turn
             if known is not None and known[0] == state.generation and known[2] == snap.url:
                 table = known[1] | table  # the earlier refs of this page stay usable
         # The table holds the refs of the whole tree, not only of the lines shown below.

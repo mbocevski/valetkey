@@ -292,18 +292,16 @@ def test_a_launch_option_on_a_later_call_still_relaunches_the_browser(driver: Dr
     assert pid not in driver.main_pids(), "the old Chrome is still running after the relaunch"
 
 
-@pytest.mark.parametrize("separator", [(), ("--",)])
-def test_option_words_in_arguments_are_still_read_as_options(
-    driver: Driver, separator: tuple[str, ...]
-) -> None:
+def test_option_words_in_arguments_are_still_read_as_options(driver: Driver) -> None:
+    # Only without `--`: from 0.44 agent-browser reads what follows `--` as plain text, but
+    # valetkey never sends one, so the guard in `call_command` is what keeps options out.
     (pid,) = driver.main_pids()
-    driver.raw([driver.binary, "--json", "get", "url", *separator, "--user-agent", "probe"])
+    driver.raw([driver.binary, "--json", "get", "url", "--user-agent", "probe"])
     page = data_of(driver.run("get", "url"), "get url")["url"]
     ended_options = page == driver.url and pid in driver.main_pids()
     assert not ended_options, (
-        "agent-browser now reads an option-like argument after the verb as plain text"
-        + (" after `--`" if separator else "")
-        + "; the guard in sessions.call_command may be relaxed, at least for text"
+        "agent-browser now reads an option-like argument after the verb as plain text; the "
+        "guard in sessions.call_command may be relaxed, at least for text"
     )
 
 

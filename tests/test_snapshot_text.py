@@ -128,9 +128,8 @@ def test_a_snapshot_scoped_to_a_form_has_refs_that_can_be_clicked(short_dir: Pat
                     # The part did not move the baseline, so the click's change is a delta.
                     assert done["change"]["kind"] == "delta"
                     many = await c.call("snapshot", site="demo", selector="article")
-                    assert many["matches"] == 3  # only the first is shown
-                    assert "One" in many["snapshot"]["text"]
-                    assert "Two" not in many["snapshot"]["text"]
+                    assert many["matches"] == 3  # each is shown, one after another
+                    assert all(n in many["snapshot"]["text"] for n in ("One", "Two", "Three"))
                     holder = await c.call("snapshot", site="demo", selector="#list")
                     assert "matches" not in holder  # one element: the one that holds them all
                     assert "Three" in holder["snapshot"]["text"]

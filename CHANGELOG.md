@@ -60,6 +60,8 @@ Changes that affect users of valetkey. The format follows
 
 ### Changed
 
+- The agent-browser that valetkey needs is now 0.44 or newer, tested with 0.45.1; `valetkey doctor` fails an older one.
+- `browser_snapshot` with a `selector` shows every element the selector matches, one after another, not only the first, and the `Scope:` line says how many it matches.
 - A session whose browser is recording through the microphone is not closed for lack of use; `status` shows idle time 0 and no close time, and the limit counts from when the recording stops.
 - The audio graph for the microphone runs in a process namespace of its own, so it can no longer see or signal your other processes.
 - `browser_click` by text now clicks the one element whose name holds the text as whole words, such as `icon_user Orders icon_arrow` for `Orders`. An exact name still wins, and an ambiguous text is refused.

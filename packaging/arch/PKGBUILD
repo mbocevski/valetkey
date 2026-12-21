@@ -23,7 +23,7 @@ pkgdesc='A logged-in browser for MCP clients, contained to the sites it is allow
 arch=('x86_64')
 license=('Apache-2.0' 'MPL-2.0')
 depends=(
-  'agent-browser>=0.39'
+  'agent-browser>=0.44'
   'bubblewrap'
   'chromium'
   'glibc'

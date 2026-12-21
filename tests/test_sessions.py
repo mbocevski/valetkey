@@ -137,8 +137,8 @@ def test_check_version_accepts_the_minimum_and_the_tested_version(
 
 
 def test_check_version_rejects_an_old_version() -> None:
-    with pytest.raises(sessions.VersionError, match=r"0\.38\.9 is too old.*0\.39\.0"):
-        sessions.check_version((0, 38, 9))
+    with pytest.raises(sessions.VersionError, match=r"0\.43\.9 is too old.*0\.44\.0"):
+        sessions.check_version((0, 43, 9))
 
 
 def test_check_version_warns_once_about_a_newer_version(
@@ -146,11 +146,11 @@ def test_check_version_warns_once_about_a_newer_version(
 ) -> None:
     monkeypatch.setattr(sessions, "_warned", set())
     with caplog.at_level(logging.WARNING):
-        sessions.check_version((0, 41, 0))
-        sessions.check_version((0, 41, 0))
-        sessions.check_version((0, 42, 0))
-    assert "0.41.0 is newer than 0.40.0" in caplog.text
-    assert [r.getMessage().split()[1] for r in caplog.records] == ["0.41.0", "0.42.0"]
+        sessions.check_version((0, 46, 0))
+        sessions.check_version((0, 46, 0))
+        sessions.check_version((0, 47, 0))
+    assert "0.46.0 is newer than 0.45.1" in caplog.text
+    assert [r.getMessage().split()[1] for r in caplog.records] == ["0.46.0", "0.47.0"]
 
 
 def test_check_version_can_leave_the_warning_to_the_caller(
@@ -158,10 +158,10 @@ def test_check_version_can_leave_the_warning_to_the_caller(
 ) -> None:
     monkeypatch.setattr(sessions, "_warned", set())
     with caplog.at_level(logging.WARNING):
-        sessions.check_version((0, 40, 0), warn=False)
+        sessions.check_version((0, 45, 0), warn=False)
     assert caplog.records == []
     with pytest.raises(sessions.VersionError):
-        sessions.check_version((0, 38, 0), warn=False)
+        sessions.check_version((0, 43, 0), warn=False)
 
 
 def test_version_texts_and_the_untested_test() -> None:
@@ -170,7 +170,7 @@ def test_version_texts_and_the_untested_test() -> None:
     assert sessions.short_version_text((0, 39, 2)) == "0.39.2"
     assert not sessions.is_untested(sessions.TESTED_VERSION)
     assert not sessions.is_untested(sessions.MIN_VERSION)
-    assert sessions.is_untested((0, 40, 1))
+    assert sessions.is_untested((0, 45, 2))
 
 
 def test_the_minimum_does_not_exceed_the_tested_version() -> None:

@@ -74,8 +74,8 @@ jobs:
       # packages inside are whatever Arch has when the job runs.
       ARCH_IMAGE: archlinux@sha256:52dfbd5afb23a220d5ee92dafcb4c788d96c026ed04179890c23adef4c897fa0
       # The tested agent-browser release and the SHA-256 of its linux-x64 binary.
-      AGENT_BROWSER_VERSION: 0.40.0
-      AGENT_BROWSER_SHA256: da26cc8029c004325b960fa955951063380cb61e622cc580fd5adf3aa89e4676
+      AGENT_BROWSER_VERSION: 0.45.1
+      AGENT_BROWSER_SHA256: 02a8212b11c45807eea77cee4dd3cd394f5b7574106d3b7f9d289fc23b934603
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -1156,10 +1156,7 @@ def test_a_scope_with_several_matches_says_only_the_first_is_shown(short_dir: Pa
             many = text_of(
                 await mcp.call_tool("browser_snapshot", {"site": "sitex", "selector": "article"})
             )
-            assert (
-                "Scope: article (the first of 18 matches; use a selector for the element that "
-                "holds them all to see more)"
-            ) in many.splitlines()
+            assert "Scope: article (18 matches, one after another)" in many.splitlines()
             one = text_of(
                 await mcp.call_tool("browser_snapshot", {"site": "sitex", "selector": "#list"})
             )

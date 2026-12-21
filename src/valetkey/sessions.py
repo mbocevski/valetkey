@@ -54,10 +54,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-MIN_VERSION = (0, 39, 0)
+MIN_VERSION = (0, 44, 0)
 """The oldest agent-browser this module drives. The README, the PKGBUILD and ``doctor`` repeat
 it, and ``tools/version_check.py`` and ``tools/readme_check.py`` keep them in step."""
-TESTED_VERSION = (0, 40, 0)
+TESTED_VERSION = (0, 45, 1)
 """The agent-browser version the behavior here was checked against. The CI workflow installs this
 version, and ``tools/version_check.py`` checks that it does."""
 
@@ -473,10 +473,11 @@ def call_command(
     that configures how the browser launches.
 
     agent-browser reads any argument that looks like one of its options as that option, wherever
-    it comes from, and has no ``--`` to end the options. An option can relaunch the browser on
-    another profile (``--headed``, ``--profile``) or point the call at another session
-    (``--session``). So no argument after the verb may start with a dash unless it is one of
-    :data:`OWN_FLAGS`; anything else is refused here, whatever the caller meant it to be.
+    it comes from. From 0.44 a ``--`` ends the options, but no call here depends on that. An
+    option can relaunch the browser on another profile (``--headed``, ``--profile``) or point the
+    call at another session (``--session``). So no argument after the verb may start with a dash
+    unless it is one of :data:`OWN_FLAGS`; anything else is refused here, whatever the caller
+    meant it to be.
 
     Raises:
         ValueError: when an argument after the verb starts with a dash and is not ours.
@@ -1112,8 +1113,8 @@ class Session:
         in it: paragraphs, lists and tables. The references are the same kind either way. The
         tree is agent-browser's own text; the daemon trims it (see :mod:`valetkey.treetrim`).
 
-        With ``selector``, a CSS selector, only the part of the page under the first element it
-        matches is listed.
+        With ``selector``, a CSS selector, only the parts of the page under the elements it
+        matches are listed, one after another.
 
         Raises:
             AgentBrowserError: when ``selector`` matches nothing or is not a valid selector.
@@ -1175,9 +1176,9 @@ class Session:
 
         agent-browser reads a word that looks like one of its own options as that option, even in
         the text to type. For example, ``--json`` is dropped, ``--session x`` changes the session,
-        and ``--headed`` would relaunch the browser. It has no ``--`` to end the options: it types
-        the ``--`` itself. So text that starts with a dash is typed with a space in front, which no
-        option starts with, and the space is then deleted from the start of the field.
+        and ``--headed`` would relaunch the browser. So text that starts with a dash is typed with
+        a space in front, which no option starts with, and the space is then deleted from the
+        start of the field.
         """
         target = _check_ref(ref)
         if not text.startswith("-"):
